@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OpenStack Lab Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+  </head>
+  <body>
+    <main class="page">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">NT533 - OpenStack API Lab</p>
+          <h1>Full-stack dashboard for the lab workflow</h1>
+        </div>
+      </section>
+
+      <form id="auth-form" class="card resource-strip">
+        <h2>1. Connection</h2>
+        <label>Username <input name="username" value="{{ defaults.username }}" required /></label>
+        <label>Password <input type="password" name="password" value="{{ defaults.password }}" required /></label>
+        <label>Project name <input name="project_name" value="{{ defaults.project_name }}" required /></label>
+        <label>Identity URL <input name="identity_url" value="{{ defaults.identity_url }}" required /></label>
+        <label>Compute URL <input name="compute_url" value="{{ defaults.compute_url }}" required /></label>
+        <label>Network URL <input name="network_url" value="{{ defaults.network_url }}" required /></label>
+        <label>Image URL <input name="image_url" value="{{ defaults.image_url }}" required /></label>
+        <label>Load Balancer URL <input name="loadbalancer_url" value="{{ defaults.loadbalancer_url }}" required /></label>
+        <button type="submit">Authenticate</button>
+        <p id="auth-status" class="status"></p>
+      </form>
+
+      <section class="card resource-strip">
+        <div class="inline-header">
+          <div>
+            <h2>2. Key Pair Management</h2>
+            <p class="strip-help">
+              Tao keypair de dung khi launch instance. Neu khong upload public key thi OpenStack se tao moi.
+            </p>
+          </div>
+        </div>
+        <div class="picker-grid">
+          <label class="compact-field">Listed Keypairs
+            <select id="listed-keypair-select" name="selected_keypair">
+              <option value="">Danh sach keypair se tu dong nap</option>
+            </select>
+          </label>
+        </div>
+        <form id="keypair-form" class="mini-instance-form">
+          <label>Keypair name <input name="name" value="nhom12_keypair" required /></label>
+          <label>Type
+            <select name="key_type">
+              <option value="ssh" selected>SSH</option>
+            </select>
+          </label>
+          <label>Public key (optional)
+            <textarea name="public_key" rows="4" placeholder="Dan public key vao day neu muon import"></textarea>
+          </label>
+          <button type="submit">Create keypair</button>
+        </form>
+        <div class="actions section-actions">
+          <button id="download-keypair-button" type="button">Download PEM</button>
+          <button id="delete-keypair-button" type="button" class="danger-button">Delete keypair</button>
+        </div>
+        <pre id="keypair-output" class="compact-output"></pre>
+      </section>
+
+      <section class="card resource-strip">
+        <div class="inline-header">
+          <div>
+            <h2>3. Network And Subnet Management</h2>
+          </div>
+        </div>
+        <div class="picker-grid">
+          <label class="compact-field">Listed Networks
+            <select id="listed-network-select">
+              <option value="">Bam List networks de hien danh sach</option>
+            </select>
+          </label>
+          <label class="compact-field">Listed Subnets
+            <select id="listed-subnet-select">
+              <option value="">Bam List subnets de hien danh sach</option>
+            </select>
+          </label>
+        </div>
+        <div class="management-grid">
+          <form id="network-form" class="mini-card">
+            <h3>Create Network</h3>
+            <label>Network name <input name="network_name" value="nhomXX_net_api" required /></label>
+            <button type="submit">Create network</button>
+          </form>
+
+          <form id="subnet-form" class="mini-card">
+            <h3>Create Subnet</h3>
+            <label>Target network
+              <select id="subnet-network-select" name="network_id" required>
+                <option value="">Chon network</option>
+              </select>
+            </label>
+            <label>Subnet name <input name="subnet_name" value="nhomXX_subnet_api" required /></label>
+            <label>CIDR <input name="cidr" value="192.168.110.0/24" required /></label>
+            <label>Gateway IP <input name="gateway_ip" value="192.168.110.1" /></label>
+            <button type="submit">Create subnet</button>
+          </form>
+
+          <form id="delete-network-form" class="mini-card">
+            <h3>Delete Network</h3>
+            <label>Network
+              <select id="delete-network-select" name="network_id" required>
+                <option value="">Chon network can xoa</option>
+              </select>
+            </label>
+            <button type="submit" class="danger-button">Delete network</button>
+          </form>
+
+          <form id="delete-subnet-form" class="mini-card">
+            <h3>Delete Subnet</h3>
+            <label>Subnet
+              <select id="delete-subnet-select" name="subnet_id" required>
+                <option value="">Chon subnet can xoa</option>
+              </select>
+            </label>
+            <button type="submit" class="danger-button">Delete subnet</button>
+          </form>
+        </div>
+        <pre id="network-output" class="compact-output"></pre>
+      </section>
+
+      <section class="card resource-strip">
+        <div class="inline-header">
+          <div>
+            <h2>4. Router Management</h2>
+          </div>
+        </div>
+        <div class="picker-grid">
+          <label class="compact-field">Listed Routers
+            <select id="listed-router-select">
+              <option value="">Bam List routers de hien danh sach</option>
+            </select>
+          </label>
+        </div>
+        <div class="management-grid">
+          <form id="router-form" class="mini-card">
+            <h3>Create Router</h3>
+            <label>Router name <input name="router_name" value="nhomXX_router_api" required /></label>
+            <label>External network
+              <select id="router-create-external-network-select" name="external_network_id" required>
+                <option value="">Chon external network</option>
+              </select>
+            </label>
+            <button type="submit">Create router</button>
+          </form>
+
+          <form id="router-interface-form" class="mini-card">
+            <h3>Connect Router To Subnet</h3>
+            <label>Router
+              <select id="router-interface-router-select" name="router_id" required>
+                <option value="">Chon router</option>
+              </select>
+            </label>
+            <label>Subnet
+              <select id="router-interface-subnet-select" name="subnet_id" required>
+                <option value="">Chon subnet</option>
+              </select>
+            </label>
+            <button type="submit">Add interface</button>
+          </form>
+
+          <form id="delete-router-form" class="mini-card">
+            <h3>Delete Router</h3>
+            <label>Router
+              <select id="delete-router-select" name="router_id" required>
+                <option value="">Chon router can xoa</option>
+              </select>
+            </label>
+            <button type="submit" class="danger-button">Delete router</button>
+          </form>
+
+          <form id="delete-router-interface-form" class="mini-card">
+            <h3>Disconnect Router From Subnet</h3>
+            <label>Router
+              <select id="delete-router-interface-router-select" name="router_id" required>
+                <option value="">Chon router</option>
+              </select>
+            </label>
+            <label>Subnet
+              <select id="delete-router-interface-subnet-select" name="subnet_id" required>
+                <option value="">Chon subnet</option>
+              </select>
+            </label>
+            <button type="submit" class="danger-button">Remove interface</button>
+          </form>
+        </div>
+        <pre id="router-output" class="compact-output"></pre>
+      </section>
+
+      <section class="card resource-strip">
+        <div class="inline-header">
+          <div>
+            <h2>5. Security Group Management</h2>
+            <p class="strip-help">
+              Tao security group va them cac rule co ban nhu SSH, HTTP, ICMP.
+            </p>
+          </div>
+        </div>
+        <div class="picker-grid">
+          <label class="compact-field">Listed Security Groups
+            <select id="listed-security-group-select">
+              <option value="">Danh sach security group se tu dong nap</option>
+            </select>
+          </label>
+        </div>
+        <div class="management-grid">
+          <form id="security-group-form" class="mini-card">
+            <h3>Create Security Group</h3>
+            <label>Name <input name="name" value="nhom12_sg" required /></label>
+            <label>Description <input name="description" value="Security group for web instances" /></label>
+            <button type="submit">Create security group</button>
+          </form>
+
+          <form id="security-rule-form" class="mini-card">
+            <h3>Add Security Rule</h3>
+            <label>Security group
+              <select id="rule-security-group-select" name="security_group_id" required>
+                <option value="">Chon security group</option>
+              </select>
+            </label>
+            <label>Rule preset
+              <select id="rule-preset-select" name="rule_preset" required>
+                <option value="ssh">SSH - TCP 22</option>
+                <option value="http">HTTP - TCP 80</option>
+                <option value="icmp">ICMP - All</option>
+              </select>
+            </label>
+            <button type="submit">Add rule</button>
+          </form>
+        </div>
+        <pre id="security-group-output" class="compact-output"></pre>
+      </section>
+
+      <section class="card resource-strip">
+        <div class="inline-header">
+          <div>
+            <h2>6. Instance Management</h2>
+            <p class="strip-help">
+              Liet ke va tao moi may ao (instance) dung OpenStack Compute API.
+            </p>
+          </div>
+        </div>
+        <div class="picker-grid">
+          <label class="compact-field">Listed Instances
+            <select id="listed-server-select">
+              <option value="">Danh sach instance se tu dong nap</option>
+            </select>
+          </label>
+          <label class="compact-field">Availability Zone
+            <select id="server-availability-zone-select" name="availability_zone" form="server-form" required>
+              <option value="">Chon availability zone</option>
+            </select>
+          </label>
+        </div>
+        <form id="server-form" class="mini-instance-form">
+          <label>Project Name
+            <input name="project_name_display" value="{{ defaults.project_name }}" readonly />
+          </label>
+          <label>Instance Name <input name="server_name" value="web-server-01" required /></label>
+          <label>Count <input name="count" type="number" min="1" value="1" required /></label>
+          <label>Select Boot Source
+            <select id="server-boot-source-select" name="boot_source" required>
+              <option value="image" selected>Image</option>
+            </select>
+          </label>
+          <label>Create New Volume
+            <select id="server-create-volume-select" name="create_new_volume" required>
+              <option value="true" selected>Yes</option>
+              <option value="false">No</option>
+            </select>
+          </label>
+          <label>Volume Size (GB)
+            <input id="server-volume-size-input" name="volume_size" type="number" min="1" value="10" required />
+          </label>
+          <label>Delete Volume on Instance Delete
+            <select id="server-delete-volume-select" name="delete_volume_on_termination" required>
+              <option value="true" selected>Yes</option>
+              <option value="false">No</option>
+            </select>
+          </label>
+          <label>Image
+            <select id="server-image-select" name="image_id" required>
+              <option value="">Chon image</option>
+            </select>
+          </label>
+          <label>Flavor
+            <select id="server-flavor-select" name="flavor_id" required>
+              <option value="">Chon flavor</option>
+            </select>
+          </label>
+          <label>Network
+            <select id="server-network-select" name="network_id" required>
+              <option value="">Chon network</option>
+            </select>
+          </label>
+          <label>Keypair
+            <select id="server-keypair-select" name="key_name" required>
+              <option value="">Chon keypair</option>
+            </select>
+          </label>
+          <label>Security group
+            <select id="server-security-group-select" name="security_groups" required>
+              <option value="">Chon security group</option>
+            </select>
+          </label>
+          <label>User data script <textarea name="user_data" rows="7">#!/bin/bash
+apt update
+apt install -y nginx
+IP_ADDR=$(hostname -I | awk '{print $1}')
+echo "Nhom XX - IP: ${IP_ADDR}" > /var/www/html/index.html
+systemctl restart nginx</textarea></label>
+          <button type="submit">Create instance</button>
+        </form>
+        <pre id="server-output" class="compact-output"></pre>
+      </section>
+
+      <form id="fip-form" class="card resource-strip">
+        <h2>7. Floating IP</h2>
+        <label>Instance
+          <select id="fip-server-select" name="server_id" required>
+            <option value="">Chon instance</option>
+          </select>
+        </label>
+        <label>Listed Floating IPs
+          <select id="listed-floating-ip-select" name="floating_ip_id">
+            <option value="">Chon instance de loc floating IP</option>
+          </select>
+        </label>
+        <label>Port ID
+          <input name="port_id" placeholder="App se tu lay port cua instance" readonly />
+        </label>
+        <label>External network
+          <select id="fip-external-network-select" name="external_network_id" required>
+            <option value="">Chon external network</option>
+          </select>
+        </label>
+        <div class="actions">
+          <button type="button" id="ports-button">Get instance port</button>
+          <button type="submit">Allocate and attach floating IP</button>
+        </div>
+        <div class="actions">
+          <button type="button" id="detach-floating-ip-button">Disassociate floating IP</button>
+          <button type="button" id="delete-floating-ip-button" class="danger-button">Release floating IP</button>
+        </div>
+        <pre id="fip-output" class="compact-output"></pre>
+      </form>
+
+      <section class="card resource-strip">
+        <div class="inline-header">
+          <div>
+            <h2>8. Load Balancer Management</h2>
+            <p class="strip-help">
+              Tao load balancer, listener, pool, them VM vao pool va scale up/down de tu dong dua vao can bang tai.
+            </p>
+          </div>
+        </div>
+        <div class="picker-grid">
+          <label class="compact-field">Listed Load Balancers
+            <select id="listed-load-balancer-select">
+              <option value="">Danh sach load balancer se tu dong nap</option>
+            </select>
+          </label>
+          <label class="compact-field">Listed Pools
+            <select id="listed-pool-select">
+              <option value="">Danh sach pool se tu dong nap</option>
+            </select>
+          </label>
+        </div>
+        <div class="management-grid lb-grid">
+          <form id="load-balancer-form" class="mini-card lb-card lb-card-primary">
+            <h3>Load Balancer Details</h3>
+            <label>Name <input name="name" value="nhom12-lb" required /></label>
+            <label>Subnet
+              <select id="load-balancer-subnet-select" name="vip_subnet_id" required>
+                <option value="">Chon subnet</option>
+              </select>
+            </label>
+            <label>Admin State Up
+              <select name="admin_state_up">
+                <option value="true" selected>Yes</option>
+                <option value="false">No</option>
+              </select>
+            </label>
+            <button type="submit">Create Load Balancer</button>
+          </form>
+
+          <form id="listener-form" class="mini-card lb-card lb-card-primary">
+            <h3>Listener Details</h3>
+            <label>Create Listener
+              <select name="create_listener">
+                <option value="true" selected>Yes</option>
+                <option value="false">No</option>
+              </select>
+            </label>
+            <label>Listener name <input name="name" value="web-listener" required /></label>
+            <label>Description <input name="description" placeholder="Mo ta listener" /></label>
+            <label>Load balancer
+              <select id="listener-load-balancer-select" name="loadbalancer_id" required>
+                <option value="">Chon load balancer</option>
+              </select>
+            </label>
+            <label>Protocol
+              <select name="protocol">
+                <option value="HTTP" selected>HTTP</option>
+              </select>
+            </label>
+            <label>Port <input name="protocol_port" type="number" value="80" min="1" required /></label>
+            <label>Client Data Timeout <input name="timeout_client_data" type="number" value="50000" min="0" /></label>
+            <label>TCP Inspect Timeout <input name="timeout_tcp_inspect" type="number" value="0" min="0" /></label>
+            <label>Member Connect Timeout <input name="timeout_member_connect" type="number" value="5000" min="0" /></label>
+            <label>Member Data Timeout <input name="timeout_member_data" type="number" value="50000" min="0" /></label>
+            <label>Connection Limit <input name="connection_limit" type="number" value="-1" /></label>
+            <label>Allowed CIDRs
+              <textarea name="allowed_cidrs" rows="3" placeholder="0.0.0.0/0"></textarea>
+            </label>
+            <label class="checkbox-field"><input type="checkbox" name="insert_header_x_forwarded_for" value="true" /> X-Forwarded-For</label>
+            <label class="checkbox-field"><input type="checkbox" name="insert_header_x_forwarded_port" value="true" /> X-Forwarded-Port</label>
+            <label class="checkbox-field"><input type="checkbox" name="insert_header_x_forwarded_proto" value="true" /> X-Forwarded-Proto</label>
+            <label>Admin State Up
+              <select name="admin_state_up">
+                <option value="true" selected>Yes</option>
+                <option value="false">No</option>
+              </select>
+            </label>
+            <button type="submit">Create Listener</button>
+          </form>
+
+          <form id="pool-form" class="mini-card lb-card lb-card-primary">
+            <h3>Pool Details</h3>
+            <label>Pool name <input name="name" value="web-pool" required /></label>
+            <label>Description <input name="description" placeholder="Mo ta pool" /></label>
+            <label>Listener
+              <select id="pool-listener-select" name="listener_id" required>
+                <option value="">Chon listener</option>
+              </select>
+            </label>
+            <label>Algorithm
+              <select name="lb_algorithm">
+                <option value="ROUND_ROBIN" selected>ROUND_ROBIN</option>
+              </select>
+            </label>
+            <label>Protocol
+              <select name="protocol">
+                <option value="HTTP" selected>HTTP</option>
+              </select>
+            </label>
+            <label>Admin State Up
+              <select name="admin_state_up">
+                <option value="true" selected>Yes</option>
+                <option value="false">No</option>
+              </select>
+            </label>
+            <button type="submit">Create Pool</button>
+          </form>
+
+          <form id="delete-pool-form" class="mini-card lb-card lb-card-compact">
+            <h3>Delete Pool</h3>
+            <label>Pool
+              <select id="delete-pool-select" name="pool_id" required>
+                <option value="">Chon pool can xoa</option>
+              </select>
+            </label>
+            <button id="delete-pool-button" type="submit" class="danger-button">Delete Pool</button>
+          </form>
+
+          <form id="member-form" class="mini-card lb-card lb-card-compact">
+            <h3>Pool Members</h3>
+            <label>Pool
+              <select id="member-pool-select" name="pool_id" required>
+                <option value="">Chon pool</option>
+              </select>
+            </label>
+            <label>Instance
+              <select id="member-server-select" name="server_id" required>
+                <option value="">Chon instance</option>
+              </select>
+            </label>
+            <label>Protocol port <input name="protocol_port" type="number" value="80" min="1" required /></label>
+            <button type="submit">Add instance to pool</button>
+          </form>
+
+          <form id="member-delete-form" class="mini-card lb-card lb-card-compact">
+            <h3>Remove VM From Pool</h3>
+            <label>Pool
+              <select id="member-delete-pool-select" name="pool_id" required>
+                <option value="">Chon pool</option>
+              </select>
+            </label>
+            <label>Pool member
+              <select id="listed-member-select" name="member_id" required>
+                <option value="">Chon member</option>
+              </select>
+            </label>
+            <label>Server (optional, de scale down)
+              <select id="member-delete-server-select" name="server_id">
+                <option value="">Khong xoa VM</option>
+              </select>
+            </label>
+            <button type="submit" class="danger-button">Remove member</button>
+          </form>
+
+          <form id="scale-up-form" class="mini-card lb-card lb-card-wide">
+            <h3>Scale Up</h3>
+            <label>New instance name <input name="server_name" value="web-scale-01" required /></label>
+            <label>Pool
+              <select id="scale-up-pool-select" name="pool_id" required>
+                <option value="">Chon pool</option>
+              </select>
+            </label>
+            <label>Image
+              <select id="scale-up-image-select" name="image_id" required>
+                <option value="">Chon image</option>
+              </select>
+            </label>
+            <label>Flavor
+              <select id="scale-up-flavor-select" name="flavor_id" required>
+                <option value="">Chon flavor</option>
+              </select>
+            </label>
+            <label>Network
+              <select id="scale-up-network-select" name="network_id" required>
+                <option value="">Chon network</option>
+              </select>
+            </label>
+            <label>Keypair
+              <select id="scale-up-keypair-select" name="key_name" required>
+                <option value="">Chon keypair</option>
+              </select>
+            </label>
+            <label>Security group
+              <select id="scale-up-security-group-select" name="security_groups" required>
+                <option value="">Chon security group</option>
+              </select>
+            </label>
+            <label>Availability zone
+              <select id="scale-up-availability-zone-select" name="availability_zone" required>
+                <option value="">Chon availability zone</option>
+              </select>
+            </label>
+            <label>Select Boot Source
+              <select name="boot_source">
+                <option value="image" selected>Image</option>
+              </select>
+            </label>
+            <label>Create New Volume
+              <select name="create_new_volume">
+                <option value="true" selected>Yes</option>
+                <option value="false">No</option>
+              </select>
+            </label>
+            <label>Volume Size (GB) <input name="volume_size" type="number" min="1" value="10" required /></label>
+            <label>Delete Volume on Instance Delete
+              <select name="delete_volume_on_termination">
+                <option value="true" selected>Yes</option>
+                <option value="false">No</option>
+              </select>
+            </label>
+            <label>User data script
+              <textarea name="user_data" rows="6">#!/bin/bash
+set -eux
+cat >/etc/resolv.conf <<'EOF'
+nameserver 8.8.8.8
+nameserver 1.1.1.1
+EOF
+apt update
+apt install -y nginx
+IP_ADDR=$(hostname -I | awk '{print $1}')
+echo "OpenStack Load Balancer Lab - ${IP_ADDR}" > /var/www/html/index.html
+systemctl restart nginx</textarea>
+            </label>
+            <button type="submit">Create VM and add to pool</button>
+          </form>
+
+          <form id="scale-down-form" class="mini-card lb-card lb-card-compact">
+            <h3>Scale Down</h3>
+            <label>Pool
+              <select id="scale-down-pool-select" name="pool_id" required>
+                <option value="">Chon pool</option>
+              </select>
+            </label>
+            <label>Pool member
+              <select id="scale-down-member-select" name="member_id" required>
+                <option value="">Chon member</option>
+              </select>
+            </label>
+            <label>Server to delete
+              <select id="scale-down-server-select" name="server_id">
+                <option value="">Chon VM can xoa</option>
+              </select>
+            </label>
+            <button type="submit" class="danger-button">Remove from pool and delete VM</button>
+          </form>
+        </div>
+        <pre id="load-balancer-output" class="compact-output"></pre>
+      </section>
+
+      <section class="grid bottom">
+        <div class="card">
+          <div class="inline-header">
+            <h2>Overview</h2>
+            <button id="overview-button" type="button">Refresh overview</button>
+          </div>
+          <pre id="overview-output"></pre>
+        </div>
+        <div class="card">
+          <h2>Logs</h2>
+          <pre id="log-output"></pre>
+        </div>
+      </section>
+    </main>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+  </body>
+  </html>
